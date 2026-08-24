@@ -1,0 +1,31 @@
+:root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #17202a; background: #f4f6f8; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input { font: inherit; }
+button { border: 0; border-radius: 6px; background: #1769aa; color: white; cursor: pointer; padding: 0.7rem 1rem; font-weight: 650; }
+button:hover { background: #115786; }
+button.secondary { background: transparent; border: 1px solid #b9c3cc; color: #34404c; }
+.shell { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0 80px; }
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
+h1, h2, p { margin-top: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: 0; margin-bottom: 0; }
+h2 { font-size: 1.15rem; margin-bottom: 10px; }
+.eyebrow { color: #1769aa; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 8px; }
+.card { background: white; border: 1px solid #dce2e7; border-radius: 8px; padding: 24px; box-shadow: 0 8px 24px rgb(24 39 51 / 5%); }
+.shell > .card { margin-bottom: 20px; }
+form { display: grid; gap: 16px; }
+label { display: grid; gap: 7px; color: #4d5b66; font-size: 0.9rem; font-weight: 650; }
+input { width: 100%; min-height: 44px; border: 1px solid #bcc6ce; border-radius: 5px; padding: 0 12px; color: #17202a; background: white; }
+input:focus { outline: 3px solid rgb(23 105 170 / 20%); border-color: #1769aa; }
+.add-form { grid-template-columns: 1fr 150px auto; align-items: end; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px; }
+.monitor { min-height: 220px; display: flex; flex-direction: column; }
+.status-row, .actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.status-row { color: #65727e; font-size: 0.82rem; }
+.status { border-radius: 999px; padding: 4px 9px; text-transform: capitalize; font-weight: 750; font-size: 0.75rem; }
+.status.active { background: #e2f4e8; color: #1c7138; }.status.paused { background: #fff2d7; color: #805a00; }
+.monitor .muted { margin-top: auto; color: #65727e; font-size: 0.8rem; }
+.actions { justify-content: flex-start; margin-top: 14px; }
+.empty { text-align: center; padding: 70px 24px; color: #65727e; }
+[role="alert"] { color: #b42318; margin: 12px 0 0; }
+@media (max-width: 680px) { .shell { padding-top: 24px; } header { align-items: flex-start; } .add-form { grid-template-columns: 1fr; } }
