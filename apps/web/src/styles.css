@@ -17,7 +17,11 @@ form { display: grid; gap: 16px; }
 label { display: grid; gap: 7px; color: #4d5b66; font-size: 0.9rem; font-weight: 650; }
 input { width: 100%; min-height: 44px; border: 1px solid #bcc6ce; border-radius: 5px; padding: 0 12px; color: #17202a; background: white; }
 input:focus { outline: 3px solid rgb(23 105 170 / 20%); border-color: #1769aa; }
-.add-form { grid-template-columns: 1fr 150px auto; align-items: end; }
+.add-form, .recipient-form { grid-template-columns: 1fr 150px auto; align-items: end; }
+.whatsapp { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; align-items: start; }
+.recipients { grid-column: 1 / -1; list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 8px; }
+.recipients li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #e8edf0; padding-top: 10px; }
+.recipients button { padding: 0.45rem 0.7rem; font-size: 0.82rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px; }
 .monitor { min-height: 220px; display: flex; flex-direction: column; }
 .status-row, .actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -28,4 +32,4 @@ input:focus { outline: 3px solid rgb(23 105 170 / 20%); border-color: #1769aa; }
 .actions { justify-content: flex-start; margin-top: 14px; }
 .empty { text-align: center; padding: 70px 24px; color: #65727e; }
 [role="alert"] { color: #b42318; margin: 12px 0 0; }
-@media (max-width: 680px) { .shell { padding-top: 24px; } header { align-items: flex-start; } .add-form { grid-template-columns: 1fr; } }
+@media (max-width: 680px) { .shell { padding-top: 24px; } header { align-items: flex-start; } .add-form, .recipient-form, .whatsapp { grid-template-columns: 1fr; } .recipients li { align-items: flex-start; flex-direction: column; } }
