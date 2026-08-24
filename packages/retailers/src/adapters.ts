@@ -37,10 +37,27 @@ abstract class BaseAdapter implements RetailerAdapter {
     };
   }
 
-  async search(_query: string, _context: SearchContext): Promise<SearchResult[]> { return []; }
+  async search(query: string, _context: SearchContext): Promise<SearchResult[]> {
+    const html = await fetchHtml(this.searchUrl(query));
+    const results: SearchResult[] = [];
+    const links = [...html.matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)];
+    for (const [, href, content] of links) {
+      const absolute = new URL(href, this.searchBaseUrl()).toString();
+      if (!this.supports(absolute) || results.some((result) => result.url === absolute)) continue;
+      const title = content.replace(/<[^>]+>/g, ' ').replace(/₹\s*[\d,]+(?:\.\d+)?/g, ' ').replace(/\s+/g, ' ').trim();
+      const price = parseInr(content.match(/₹\s*[\d,]+(?:\.\d+)?/)?.[0]);
+      if (!title || price === null) continue;
+      results.push({ marketplace: this.marketplace, url: absolute, title, imageUrl: null, price });
+      if (results.length === 20) break;
+    }
+    return results;
+  }
+
+  protected searchBaseUrl(): string { return `https://www.${this.marketplace}.com`; }
+  protected searchUrl(query: string): string { return `${this.searchBaseUrl()}/search?q=${encodeURIComponent(query)}`; }
 }
 
-export class AmazonAdapter extends BaseAdapter { readonly marketplace = 'amazon' as const; supports(url: string) { return new URL(url).hostname.endsWith('amazon.in'); } }
+export class AmazonAdapter extends BaseAdapter { readonly marketplace = 'amazon' as const; supports(url: string) { return new URL(url).hostname.endsWith('amazon.in'); } protected searchBaseUrl() { return 'https://www.amazon.in'; } }
 export class FlipkartAdapter extends BaseAdapter { readonly marketplace = 'flipkart' as const; supports(url: string) { return new URL(url).hostname.endsWith('flipkart.com'); } }
 export class MyntraAdapter extends BaseAdapter { readonly marketplace = 'myntra' as const; supports(url: string) { return new URL(url).hostname.endsWith('myntra.com'); } }
 

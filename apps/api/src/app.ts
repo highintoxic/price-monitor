@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { marketplaceForUrl } from '../../../packages/retailers/src/url.js';
 import { calculateNextCheck } from '../../../packages/monitoring/src/price-rules.js';
 import type { Notifier } from '../../../packages/notifications/src/notifier.js';
+import { AmazonAdapter, FlipkartAdapter, MyntraAdapter } from '../../../packages/retailers/src/adapters.js';
 
 type Config = { username: string; password: string };
 type Product = { id: string; userId: string; marketplace: string; url: string; title: string | null; defaultPincode: string; active: boolean };
@@ -50,6 +51,15 @@ export function createApi(config: ApiConfig) {
     }
 
     if (!sessionUser(request)) return json({ error: 'unauthorized' }, 401);
+
+    if (url.pathname === '/api/search' && request.method === 'GET') {
+      const query = url.searchParams.get('q')?.trim() ?? '';
+      if (query.length < 2) return json({ error: 'invalid_search_query' }, 400);
+      const requested = new Set((url.searchParams.get('marketplaces') ?? 'amazon,flipkart,myntra').split(','));
+      const adapters = [new AmazonAdapter(), new FlipkartAdapter(), new MyntraAdapter()].filter((adapter) => requested.has(adapter.marketplace));
+      const settled = await Promise.allSettled(adapters.map((adapter) => adapter.search(query, { pincode: '395007' })));
+      return json({ results: settled.flatMap((result) => result.status === 'fulfilled' ? result.value : []) });
+    }
 
     if (url.pathname === '/api/whatsapp/status' && request.method === 'GET') return json({ status: await config.notifier?.getStatus() ?? { connected: false, state: 'not_configured' } });
     if (url.pathname === '/api/whatsapp/qr' && request.method === 'GET') return json({ qrCode: await config.notifier?.getQrCode() ?? null });
