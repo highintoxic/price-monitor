@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { marketplaceForUrl } from '../../../packages/retailers/src/url.js';
 import { calculateNextCheck } from '../../../packages/monitoring/src/price-rules.js';
+import type { Notifier } from '../../../packages/notifications/src/notifier.js';
 
 type Config = { username: string; password: string };
 type Product = { id: string; userId: string; marketplace: string; url: string; title: string | null; defaultPincode: string; active: boolean };
 type Monitor = { id: string; productId: string; userId: string; targetPrice: number | null; notifyOnDecrease: boolean; notifyOnTargetReached: boolean; intervalMinutes: number; pincodeOverride: string | null; status: 'active' | 'paused' | 'degraded' | 'deleted'; targetReached: boolean; nextCheckAt: string };
 type Observation = { monitorId: string; price: number | null; priceType: string; observedAt: string };
+type Recipient = { id: string; userId: string; phoneNumber: string; displayName: string; enabled: boolean };
+type ApiConfig = Config & { notifier?: Notifier };
 
 const sessions = new Map<string, string>();
 
@@ -22,10 +25,11 @@ function sessionUser(request: Request) {
   return value ? sessions.get(value) ?? null : null;
 }
 
-export function createApi(config: Config) {
+export function createApi(config: ApiConfig) {
   const products: Product[] = [];
   const monitors: Monitor[] = [];
   const observations: Observation[] = [];
+  const recipients: Recipient[] = [];
   const userId = 'admin';
 
   return async function api(request: Request): Promise<Response> {
@@ -46,6 +50,25 @@ export function createApi(config: Config) {
     }
 
     if (!sessionUser(request)) return json({ error: 'unauthorized' }, 401);
+
+    if (url.pathname === '/api/whatsapp/status' && request.method === 'GET') return json({ status: await config.notifier?.getStatus() ?? { connected: false, state: 'not_configured' } });
+    if (url.pathname === '/api/whatsapp/qr' && request.method === 'GET') return json({ qrCode: await config.notifier?.getQrCode() ?? null });
+    if (url.pathname === '/api/whatsapp/recipients' && request.method === 'GET') return json({ recipients });
+    if (url.pathname === '/api/whatsapp/recipients' && request.method === 'POST') {
+      const input = await body(request);
+      const phoneNumber = typeof input?.phoneNumber === 'string' ? input.phoneNumber.replace(/\D/g, '') : '';
+      if (!/^91\d{10}$/.test(phoneNumber) || typeof input?.displayName !== 'string' || !input.displayName.trim()) return json({ error: 'invalid_recipient' }, 400);
+      const recipient: Recipient = { id: randomUUID(), userId, phoneNumber, displayName: input.displayName.trim(), enabled: true };
+      recipients.push(recipient);
+      return json({ recipient }, 201);
+    }
+    if (url.pathname === '/api/whatsapp/test' && request.method === 'POST') {
+      const input = await body(request);
+      const phoneNumber = typeof input?.phoneNumber === 'string' ? input.phoneNumber.replace(/\D/g, '') : '';
+      if (!config.notifier || !/^91\d{10}$/.test(phoneNumber) || typeof input?.text !== 'string' || !input.text.trim()) return json({ error: 'invalid_test_message' }, 400);
+      const result = await config.notifier.sendText(phoneNumber, input.text.trim());
+      return json(result, result.accepted ? 200 : 502);
+    }
 
     if (url.pathname === '/api/products' && request.method === 'GET') return json({ products });
     if (url.pathname === '/api/products' && request.method === 'POST') {
