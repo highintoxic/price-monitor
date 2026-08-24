@@ -1,0 +1,61 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+      target: api
+    env_file: .env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [internal]
+    expose: [3000]
+  worker:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+      target: worker
+    env_file: .env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [internal]
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: price_monitor
+      POSTGRES_USER: price_monitor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [internal]
+    healthcheck: { test: [CMD-SHELL, 'pg_isready -U price_monitor -d price_monitor'], interval: 10s, timeout: 5s, retries: 5 }
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, yes]
+    volumes: [redis_data:/data]
+    networks: [internal]
+    healthcheck: { test: [CMD, redis-cli, ping], interval: 10s, timeout: 5s, retries: 5 }
+  openwa:
+    image: ghcr.io/rmyndharis/openwa:latest
+    env_file: .env
+    volumes: [openwa_data:/data]
+    networks: [internal]
+  caddy:
+    image: caddy:2-alpine
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api]
+    networks: [internal]
+
+volumes:
+  postgres_data:
+  redis_data:
+  openwa_data:
+  caddy_data:
+  caddy_config:
+networks:
+  internal:
+    driver: bridge
