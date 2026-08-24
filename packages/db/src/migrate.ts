@@ -10,6 +10,11 @@ export async function runMigrations(databaseUrl: string): Promise<void> {
   }
 }
 
-if (process.env.DATABASE_URL) {
+async function main() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   await runMigrations(process.env.DATABASE_URL);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((error) => { console.error(error); process.exitCode = 1; });
 }
