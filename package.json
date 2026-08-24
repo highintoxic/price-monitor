@@ -10,7 +10,9 @@
     "build:web": "vite build --config apps/web/vite.config.ts",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b --pretty false",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate --config drizzle.config.ts",
+    "db:migrate": "tsx packages/db/src/migrate.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
@@ -28,6 +30,7 @@
     "tsx": "^4.19.2",
     "zod": "^3.24.1",
     "drizzle-kit": "^0.30.2",
+    "argon2": "^0.41.1",
     "bullmq": "^5.34.10",
     "ioredis": "^5.4.1"
   }

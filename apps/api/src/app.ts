@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { marketplaceForUrl } from '../../../packages/retailers/src/url.js';
 import { calculateNextCheck } from '../../../packages/monitoring/src/price-rules.js';
 import type { Notifier } from '../../../packages/notifications/src/notifier.js';
+import { verifyPassword } from './auth.js';
 import { AmazonAdapter, FlipkartAdapter, MyntraAdapter } from '../../../packages/retailers/src/adapters.js';
 
-type Config = { username: string; password: string };
+type Config = { username: string; password?: string; passwordHash?: string };
 type Product = { id: string; userId: string; marketplace: string; url: string; title: string | null; defaultPincode: string; active: boolean };
 type Monitor = { id: string; productId: string; userId: string; targetPrice: number | null; notifyOnDecrease: boolean; notifyOnTargetReached: boolean; intervalMinutes: number; pincodeOverride: string | null; status: 'active' | 'paused' | 'degraded' | 'deleted'; targetReached: boolean; nextCheckAt: string };
 type Observation = { monitorId: string; price: number | null; priceType: string; observedAt: string };
@@ -39,7 +40,8 @@ export function createApi(config: ApiConfig) {
 
     if (url.pathname === '/api/auth/login' && request.method === 'POST') {
       const input = await body(request);
-      if (input?.username !== config.username || input?.password !== config.password) return json({ error: 'invalid_credentials' }, 401);
+      const validPassword = typeof input?.password === 'string' && (config.passwordHash ? await verifyPassword(config.passwordHash, input.password) : input.password === config.password);
+      if (input?.username !== config.username || !validPassword) return json({ error: 'invalid_credentials' }, 401);
       const token = randomUUID(); sessions.set(token, userId);
       return json({ user: { username: config.username } }, 200, { 'set-cookie': `session=${token}; HttpOnly; SameSite=Lax; Path=/` });
     }
